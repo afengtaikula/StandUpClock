@@ -44,6 +44,7 @@ internal static class Native
     public const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
     public const int DWMSBT_NONE = 1;
     public const int DWMSBT_TRANSIENTWINDOW = 3;
+    public const uint GW_HWNDNEXT = 2;
     public const uint GW_HWNDPREV = 3;
 
     // ---- SetWindowCompositionAttribute (variable-opacity live Acrylic blur for Liquid Glass) ----
@@ -320,19 +321,25 @@ internal static class Native
     public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int attrValue, int attrSize);
 
     [DllImport("user32.dll")]
+    public static extern IntPtr GetTopWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 
     [DllImport("user32.dll")]
     public static extern bool IsIconic(IntPtr hWnd);
 
-    /// <summary>Returns true if any visible, non-cloaked window above myHwnd overlaps the given screen rectangle.</summary>
-    public static bool IsRectOccludedAbove(IntPtr myHwnd, int left, int top, int right, int bottom)
+    /// <summary>
+    /// Walks DOWN from the top of the Z-order until reaching myHwnd.
+    /// Returns true as soon as any visible, non-cloaked window above myHwnd overlaps the given screen rectangle.
+    /// </summary>
+    public static bool IsRectOccludedAbove(IntPtr myHwnd, IntPtr ignoreHwnd, int left, int top, int right, int bottom)
     {
-        IntPtr h = GetWindow(myHwnd, GW_HWNDPREV);
-        int guard = 0;
-        while (h != IntPtr.Zero && guard++ < 200)
+        IntPtr h = GetTopWindow(IntPtr.Zero);
+        while (h != IntPtr.Zero)
         {
-            if (IsWindowVisible(h) && !IsIconic(h))
+            if (h == myHwnd) return false;
+            if (h != ignoreHwnd && IsWindowVisible(h) && !IsIconic(h))
             {
                 long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
                 // Ignore transparent click-through overlays and toolwindows
@@ -351,7 +358,7 @@ internal static class Native
                     }
                 }
             }
-            h = GetWindow(h, GW_HWNDPREV);
+            h = GetWindow(h, GW_HWNDNEXT);
         }
         return false;
     }
