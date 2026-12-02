@@ -415,7 +415,9 @@ float4 PSMain(VSOut input) : SV_TARGET
             Log.Info("LiquidGlass GPU pipeline initialized (DXGI + D3D11 + DirectComposition)");
 
             int swapW = initW, swapH = initH;
-            int occlusionCheckCounter = 0;
+            var frameClock = Stopwatch.StartNew();
+            double lastOcclusionCheckMs = -1000;
+            bool isOccluded = false;
 
             while (_running)
             {
@@ -443,18 +445,35 @@ float4 PSMain(VSOut input) : SV_TARGET
 
                 if (!visible || w < 16 || h < 16)
                 {
-                    Thread.Sleep(50);
+                    if (dupl != null) { dupl.Dispose(); dupl = null; }
+                    Thread.Sleep(80);
                     continue;
                 }
 
-                // Pause GPU work when occluded by another app window in DesktopBottom mode
-                if (bottom && !dirty && (++occlusionCheckCounter % 6 == 0) && wpfHwnd != IntPtr.Zero)
+                // Proper cached occlusion check: when covered by another window in DesktopBottom mode,
+                // completely release IDXGIOutputDuplication so we never conflict with windowed Netflix DRM/MPO.
+                double nowMs = frameClock.Elapsed.TotalMilliseconds;
+                if (bottom && wpfHwnd != IntPtr.Zero)
                 {
-                    if (Native.IsRectOccludedAbove(wpfHwnd, sx, sy, sx + w, sy + h))
+                    if (isOccluded || nowMs - lastOcclusionCheckMs >= 120.0)
                     {
-                        Thread.Sleep(120);
+                        isOccluded = Native.IsRectOccludedAbove(wpfHwnd, sx, sy, sx + w, sy + h);
+                        lastOcclusionCheckMs = nowMs;
+                    }
+                    if (isOccluded)
+                    {
+                        if (dupl != null)
+                        {
+                            dupl.Dispose();
+                            dupl = null;
+                        }
+                        Thread.Sleep(150);
                         continue;
                     }
+                }
+                else
+                {
+                    isOccluded = false;
                 }
 
                 // Resize swap chain if widget dimensions changed
