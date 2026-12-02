@@ -1,0 +1,108 @@
+<UserControl x:Class="StandUpClock.UI.HomePage"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Microsoft YaHei UI">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20">
+        <StackPanel>
+            <TextBlock Text="首页概览" Style="{StaticResource PageTitle}"/>
+
+            <!-- Hero Timer Card -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16" Padding="24">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Circular Progress Ring -->
+                    <Grid Width="170" Height="170" Margin="0,0,28,0">
+                        <Ellipse Stroke="{DynamicResource TrackBg}" StrokeThickness="12" Fill="Transparent"/>
+                        <Path x:Name="RingArc" Stroke="{DynamicResource Accent}" StrokeThickness="12"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock x:Name="TxtClock" Text="40:00" FontSize="32" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="TxtRingSub" Text="距离提醒" FontSize="12"
+                                       HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Status & Quick Actions -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Border x:Name="BadgeBg" Background="{DynamicResource AccentSoft}" CornerRadius="6"
+                                Padding="10,4" HorizontalAlignment="Left" Margin="0,0,0,10">
+                            <TextBlock x:Name="TxtBadge" Text="工作中" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Accent}"/>
+                        </Border>
+                        <TextBlock x:Name="TxtHeadline" Text="保持专注，记得按时起身舒展腰椎" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtDetail" Text="每 40 分钟提醒一次 · 站立 2 分钟消除红光" FontSize="13"
+                                   Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,18" TextWrapping="Wrap"/>
+
+                        <WrapPanel>
+                            <Button x:Name="BtnNow" Content="现在就起身活动" Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,10,6" Click="OnTriggerNow"/>
+                            <Button x:Name="BtnPreview" Content="预览红光 3 秒" Style="{StaticResource SecondaryButton}"
+                                    Margin="0,0,10,6" Click="OnPreviewGlow"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 4 Today Metric Cards -->
+            <UniformGrid Columns="4" Margin="0,0,0,16">
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,10,0" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="今日工作" Style="{StaticResource MutedText}"/>
+                        <TextBlock x:Name="ValWork" Text="0 秒" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource Accent}" Margin="0,6,0,2"/>
+                        <TextBlock x:Name="SubWork" Text="暂无记录" Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorderStyle}" Margin="5,0,5,0" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="今日娱乐" Style="{StaticResource MutedText}"/>
+                        <TextBlock x:Name="ValEnt" Text="0 秒" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource Entertainment}" Margin="0,6,0,2"/>
+                        <TextBlock x:Name="SubEnt" Text="暂无记录" Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorderStyle}" Margin="5,0,5,0" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="起身活动" Style="{StaticResource MutedText}"/>
+                        <TextBlock x:Name="ValAct" Text="0 秒" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource Success}" Margin="0,6,0,2"/>
+                        <TextBlock x:Name="SubAct" Text="今日起身 0 次" Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorderStyle}" Margin="10,0,0,0" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="最长连坐" Style="{StaticResource MutedText}"/>
+                        <TextBlock x:Name="ValSit" Text="0 秒" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource Danger}" Margin="0,6,0,2"/>
+                        <TextBlock x:Name="SubSit" Text="累计久坐 0 秒" Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Calibration & Rule Status Strip -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="16,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtModeLine" Text="当前模式：升降桌 / 摄像头识别站立" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock x:Name="TxtCalLine" Text="摄像头尚未校准，建议先完成两步校准以获得最准确的升降桌识别"
+                                   Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button x:Name="BtnGoCal" Grid.Column="1" Content="前往校准 →" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Center" Margin="14,0,0,0" Click="OnGoCalibrate"/>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

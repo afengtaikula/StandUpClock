@@ -1,0 +1,249 @@
+<UserControl x:Class="StandUpClock.UI.SettingsPage"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Microsoft YaHei UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="24,20,24,12">
+            <StackPanel x:Name="ContentStack" MaxWidth="760" HorizontalAlignment="Left">
+                <TextBlock Text="设置与规则" Style="{StaticResource PageTitle}"/>
+
+                <!-- Card 1: Dismiss Mode -->
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="消除红光方式" Style="{StaticResource SectionTitle}"/>
+                        <UniformGrid Columns="3" Margin="0,0,0,12">
+                            <RadioButton x:Name="RadStandHold" GroupName="DismissMode" Style="{StaticResource ModeCardRadio}"
+                                         Margin="0,0,8,0" Checked="OnModeChanged">
+                                <StackPanel>
+                                    <TextBlock Text="升降桌 / 摄像头站立" FontWeight="SemiBold" FontSize="13.5"/>
+                                    <TextBlock Text="站起后红光降至 10%，可继续用键鼠" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="RadStretch" GroupName="DismissMode" Style="{StaticResource ModeCardRadio}"
+                                         Margin="4,0,4,0" Checked="OnModeChanged">
+                                <StackPanel>
+                                    <TextBlock Text="举手伸展解锁" FontWeight="SemiBold" FontSize="13.5"/>
+                                    <TextBlock Text="双手举过头顶 N 次即消红光，不限桌高" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="RadLeaveKb" GroupName="DismissMode" Style="{StaticResource ModeCardRadio}"
+                                         Margin="8,0,0,0" Checked="OnModeChanged">
+                                <StackPanel>
+                                    <TextBlock Text="仅离开键鼠" FontWeight="SemiBold" FontSize="13.5"/>
+                                    <TextBlock Text="不使用摄像头，离开键鼠满时长解除" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+
+                        <!-- Dynamic mode parameters -->
+                        <StackPanel x:Name="PanelStandSec" Margin="0,2,0,8">
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="累计站立时长" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="LblStandSec" DockPanel.Dock="Right" Text="120 秒" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Slider x:Name="SldStandSec" Minimum="15" Maximum="600" TickFrequency="15" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PanelStretchReps" Margin="0,2,0,8">
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="双手举过头顶伸展次数" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="LblStretchReps" DockPanel.Dock="Right" Text="3 次" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Slider x:Name="SldStretchReps" Minimum="1" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PanelPeriodic" Margin="0,2,0,8">
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="工作期间定时摄像头巡检间隔（0 = 关闭）" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="LblPeriodic" DockPanel.Dock="Right" Text="每 2 分钟" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Slider x:Name="SldPeriodic" Minimum="0" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged"/>
+                            <TextBlock Text="每隔指定分钟开启摄像头确认：坐着立刻关闭；若已站立或离座，满站立时长后自动归零重计。"
+                                       Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,2,0,0">
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="离座 / 摄像头不可用兜底时长（离开键鼠）" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="LblLeaveSec" DockPanel.Dock="Right" Text="120 秒" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <Slider x:Name="SldLeaveSec" Minimum="15" Maximum="600" TickFrequency="15" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 2: Timing Rules -->
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="计时规则" Style="{StaticResource SectionTitle}"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="每轮工作时长" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblWorkMin" DockPanel.Dock="Right" Text="40 分钟" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldWorkMin" Minimum="5" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="提前细光预警（0 = 不预警）" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblPrewarn" DockPanel.Dock="Right" Text="60 秒" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldPrewarn" Minimum="0" Maximum="300" TickFrequency="15" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="自然离开多久自动重置本轮计时" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblAwayReset" DockPanel.Dock="Right" Text="3 分钟" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldAwayReset" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged"/>
+                        <TextBlock Text="计时相关修改从下一轮开始生效。" Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 3: Glow Appearance -->
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="红光外观" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <Button DockPanel.Dock="Right" Content="预览红光 3 秒" Style="{StaticResource SecondaryButton}"
+                                    Padding="12,4" HorizontalAlignment="Right" Click="OnPreviewGlow"/>
+                        </DockPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+                            <TextBlock Text="预设颜色：" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button Width="26" Height="26" Margin="0,0,8,0" Tag="#FF2A1A" ToolTip="警示红" Click="OnColorPreset" Background="#FF2A1A" Cursor="Hand"/>
+                            <Button Width="26" Height="26" Margin="0,0,8,0" Tag="#E11D48" ToolTip="玫瑰红" Click="OnColorPreset" Background="#E11D48" Cursor="Hand"/>
+                            <Button Width="26" Height="26" Margin="0,0,8,0" Tag="#F97316" ToolTip="暖橙" Click="OnColorPreset" Background="#F97316" Cursor="Hand"/>
+                            <Button Width="26" Height="26" Margin="0,0,12,0" Tag="#DC2626" ToolTip="护眼深红" Click="OnColorPreset" Background="#DC2626" Cursor="Hand"/>
+                            <TextBlock Text="自定义：" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="TxtGlowHex" Width="88" Height="28" Text="#FF2A1A"/>
+                        </StackPanel>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="最大红光宽度" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblThickness" DockPanel.Dock="Right" Text="140 px" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldThickness" Minimum="40" Maximum="360" TickFrequency="10" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="最大红光亮度" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblOpacity" DockPanel.Dock="Right" Text="85%" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldOpacity" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="拖延多久渐强到最亮" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblEscalate" DockPanel.Dock="Right" Text="3 分钟" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldEscalate" Minimum="1" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <CheckBox x:Name="ChkExcludeCapture" Content="共享屏幕 / 录屏时不显示红光（只有你自己看得到）"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 4: Exclusive Fullscreen Fallback -->
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="独占全屏游戏替代提醒" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <Button DockPanel.Dock="Right" Content="试听提示音" Style="{StaticResource SecondaryButton}"
+                                    Padding="12,4" HorizontalAlignment="Right" Click="OnPreviewSound"/>
+                        </DockPanel>
+                        <CheckBox x:Name="ChkFallbackSound" Content="独占全屏时播放周期性轻提示音" Margin="0,0,0,6"/>
+                        <CheckBox x:Name="ChkAlwaysSound" Content="平时非全屏提醒时也播放提示音" Margin="0,0,0,10"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="提示音音量" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblVolume" DockPanel.Dock="Right" Text="60%" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldVolume" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="提示音间隔" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="LblSoundInt" DockPanel.Dock="Right" Text="20 秒" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                        </DockPanel>
+                        <Slider x:Name="SldSoundInt" Minimum="5" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnSliderChanged"/>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="独占全屏闪烁键盘灯：" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="CmbLed" Width="150" Height="30">
+                                <ComboBoxItem Content="关闭"/>
+                                <ComboBoxItem Content="Scroll Lock 灯"/>
+                                <ComboBoxItem Content="Num Lock 灯"/>
+                                <ComboBoxItem Content="Caps Lock 灯"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 5: Preferences & Custom App Categories (merged from Page 5) -->
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="常规偏好与软件分类" Style="{StaticResource SectionTitle}"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+                            <TextBlock Text="界面主题：" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="CmbTheme" Width="150" Height="30" SelectionChanged="OnThemePreview">
+                                <ComboBoxItem Content="跟随 Windows 系统"/>
+                                <ComboBoxItem Content="浅色模式"/>
+                                <ComboBoxItem Content="深色模式"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <CheckBox x:Name="ChkAutoStart" Content="开机自动启动（安静驻留系统托盘）" Margin="0,0,0,12"/>
+
+                        <WrapPanel Margin="0,0,0,14">
+                            <Button Content="打开数据与配置目录" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnOpenDataDir"/>
+                            <Button Content="查看运行日志" Style="{StaticResource SecondaryButton}" Click="OnOpenLog"/>
+                        </WrapPanel>
+
+                        <TextBlock Text="已自定义的软件分类规则" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,4,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBox x:Name="TxtNewProc" Width="170" Height="30" Margin="0,0,8,0" ToolTip="输入进程名（不含 .exe），如 chrome"/>
+                            <ComboBox x:Name="CmbNewCat" Width="90" Height="30" Margin="0,0,8,0">
+                                <ComboBoxItem Content="工作" IsSelected="True"/>
+                                <ComboBoxItem Content="娱乐"/>
+                                <ComboBoxItem Content="其他"/>
+                            </ComboBox>
+                            <Button Content="添加规则" Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0" Click="OnAddCategoryRule"/>
+                        </StackPanel>
+
+                        <ItemsControl x:Name="ListCatRules">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource InputBg}" CornerRadius="6" Padding="10,6" Margin="0,0,0,4">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="删除" Tag="{Binding ProcessName}"
+                                                    Style="{StaticResource SecondaryButton}" Padding="8,2" FontSize="12"
+                                                    Click="OnRemoveCategoryRule"/>
+                                            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"/>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock x:Name="TxtNoCustomRules" Text="暂无自定义规则（也可直接在“数据统计”表中点击分类修改）"
+                                   Style="{StaticResource MutedText}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Sticky Bottom Save Bar -->
+        <Border Grid.Row="1" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="0,1,0,0" Padding="24,12">
+            <DockPanel>
+                <TextBlock x:Name="TxtSaveHint" VerticalAlignment="Center" Style="{StaticResource MutedText}"
+                           Text="修改后点击“保存设置”生效"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BtnResetForm" Content="还原未保存修改" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" Click="OnReset"/>
+                    <Button x:Name="BtnSave" Content="保存设置" Style="{StaticResource PrimaryButton}" Click="OnSave"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
