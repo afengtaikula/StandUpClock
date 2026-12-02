@@ -417,7 +417,6 @@ float4 PSMain(VSOut input) : SV_TARGET
             int swapW = initW, swapH = initH;
             var frameClock = Stopwatch.StartNew();
             double lastOcclusionCheckMs = -1000;
-            double drmPauseUntilMs = 0;
             bool isOccluded = false;
 
             while (_running)
@@ -454,12 +453,6 @@ float4 PSMain(VSOut input) : SV_TARGET
                 // Proper cached occlusion check walking DOWN from top of Z-order:
                 // when covered by another window in DesktopBottom mode, completely release IDXGIOutputDuplication.
                 double nowMs = frameClock.Elapsed.TotalMilliseconds;
-                if (nowMs < drmPauseUntilMs)
-                {
-                    if (dupl != null) { dupl.Dispose(); dupl = null; }
-                    Thread.Sleep(200);
-                    continue;
-                }
                 if (bottom && wpfHwnd != IntPtr.Zero)
                 {
                     if (isOccluded || nowMs - lastOcclusionCheckMs >= 120.0)
@@ -523,20 +516,11 @@ float4 PSMain(VSOut input) : SV_TARGET
                 // Acquire next desktop frame directly in VRAM (blocks cleanly up to 16ms -> native 60fps!)
                 if (dupl == null) { Thread.Sleep(50); continue; }
                 bool gotNewFrame = false;
-                Result acq = dupl.AcquireNextFrame(16, out OutduplFrameInfo frameInfo, out IDXGIResource? desktopRes);
+                Result acq = dupl.AcquireNextFrame(16, out _, out IDXGIResource? desktopRes);
                 if (acq.Success && desktopRes != null)
                 {
                     try
                     {
-                        if (frameInfo.ProtectedContentMaskedOut)
-                        {
-                            drmPauseUntilMs = frameClock.Elapsed.TotalMilliseconds + 5000;
-                            desktopRes.Dispose();
-                            try { dupl.ReleaseFrame(); } catch { }
-                            dupl.Dispose();
-                            dupl = null;
-                            continue;
-                        }
                         using var frameTex = desktopRes.QueryInterface<ID3D11Texture2D>();
                         var fDesc = frameTex.Description;
                         if (desktopCopy == null || desktopCopy.Description.Width != fDesc.Width || desktopCopy.Description.Height != fDesc.Height)

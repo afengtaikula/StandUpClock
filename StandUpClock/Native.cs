@@ -320,6 +320,9 @@ internal static class Native
     [DllImport("dwmapi.dll")]
     public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int attrValue, int attrSize);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
+
     [DllImport("user32.dll")]
     public static extern IntPtr GetTopWindow(IntPtr hWnd);
 
@@ -331,10 +334,11 @@ internal static class Native
 
     /// <summary>
     /// Walks DOWN from the top of the Z-order until reaching myHwnd.
-    /// Returns true as soon as any visible, non-cloaked window above myHwnd overlaps the given screen rectangle.
+    /// Returns true as soon as any visible, non-cloaked normal app window above myHwnd overlaps the given screen rectangle.
     /// </summary>
     public static bool IsRectOccludedAbove(IntPtr myHwnd, IntPtr ignoreHwnd, int left, int top, int right, int bottom)
     {
+        var clsBuf = new System.Text.StringBuilder(64);
         IntPtr h = GetTopWindow(IntPtr.Zero);
         while (h != IntPtr.Zero)
         {
@@ -353,7 +357,12 @@ internal static class Native
                             r.Left < right && r.Right > left &&
                             r.Top < bottom && r.Bottom > top)
                         {
-                            return true;
+                            clsBuf.Clear();
+                            GetClassName(h, clsBuf, clsBuf.Capacity);
+                            string cls = clsBuf.ToString();
+                            // Never treat desktop shell / wallpaper / taskbar host windows as occluding
+                            if (cls != "Progman" && cls != "WorkerW" && cls != "Shell_TrayWnd" && cls != "Shell_SecondaryTrayWnd")
+                                return true;
                         }
                     }
                 }
