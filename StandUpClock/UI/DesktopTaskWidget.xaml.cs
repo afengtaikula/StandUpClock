@@ -37,6 +37,7 @@ internal partial class DesktopTaskWidget : Window
     private double _dragStartLeft;
     private double _dragStartTop;
     private double _dragDpiScale = 1.0;
+    private DateTime _actionDownUtc = DateTime.MinValue;
     private DateTime _lastShortClickUtc = DateTime.MinValue;
 
     public DesktopWidgetStyle ActiveStyle => _activeStyle;
@@ -448,6 +449,7 @@ internal partial class DesktopTaskWidget : Window
         e.Handled = true;
         _pressingAction = true;
         _didDragAction = false;
+        _actionDownUtc = DateTime.UtcNow;
 
         Native.GetCursorPos(out _dragStartCursor);
         _dragStartLeft = Left;
@@ -491,8 +493,11 @@ internal partial class DesktopTaskWidget : Window
     private void OnActionMouseUp(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        bool wasDrag = _didDragAction;
-        EndActionDrag(save: wasDrag);
+        // If EndActionDrag already completed during MouseMove on release, never treat it as a click!
+        if (!_pressingAction) return;
+
+        bool wasDrag = _didDragAction || (DateTime.UtcNow - _actionDownUtc).TotalMilliseconds >= 190;
+        EndActionDrag(save: _didDragAction);
 
         if (wasDrag) return;
 
