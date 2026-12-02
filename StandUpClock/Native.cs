@@ -334,40 +334,63 @@ internal static class Native
 
     /// <summary>
     /// Walks DOWN from the top of the Z-order until reaching myHwnd.
-    /// Returns true as soon as any visible, non-cloaked normal app window above myHwnd overlaps the given screen rectangle.
+    /// Returns true ONLY when the widget rectangle is completely covered by one or more visible normal app windows above it.
     /// </summary>
     public static bool IsRectOccludedAbove(IntPtr myHwnd, IntPtr ignoreHwnd, int left, int top, int right, int bottom)
     {
+        int w = right - left;
+        int h = bottom - top;
+        if (w <= 0 || h <= 0) return false;
+
+        // 4x4 sample grid inset slightly from the rounded edges (16 points total)
+        int insetX = Math.Min(8, w / 6);
+        int insetY = Math.Min(8, h / 6);
+        int x0 = left + insetX, x3 = right - insetX;
+        int y0 = top + insetY, y3 = bottom - insetY;
+        Span<int> xs = stackalloc int[4] { x0, x0 + (x3 - x0) / 3, x0 + (x3 - x0) * 2 / 3, x3 };
+        Span<int> ys = stackalloc int[4] { y0, y0 + (y3 - y0) / 3, y0 + (y3 - y0) * 2 / 3, y3 };
+        int uncoveredMask = 0xFFFF;
+
         var clsBuf = new System.Text.StringBuilder(64);
-        IntPtr h = GetTopWindow(IntPtr.Zero);
-        while (h != IntPtr.Zero)
+        IntPtr hWnd = GetTopWindow(IntPtr.Zero);
+        while (hWnd != IntPtr.Zero)
         {
-            if (h == myHwnd) return false;
-            if (h != ignoreHwnd && IsWindowVisible(h) && !IsIconic(h))
+            if (hWnd == myHwnd) return false;
+            if (hWnd != ignoreHwnd && IsWindowVisible(hWnd) && !IsIconic(hWnd))
             {
-                long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
-                // Ignore transparent click-through overlays and toolwindows
+                long ex = GetWindowLongPtr(hWnd, GWL_EXSTYLE).ToInt64();
                 if ((ex & WS_EX_TRANSPARENT) == 0 && (ex & WS_EX_TOOLWINDOW) == 0)
                 {
                     int cloaked = 0;
-                    DwmGetWindowAttribute(h, DWMWA_CLOAKED, out cloaked, sizeof(int));
-                    if (cloaked == 0 && GetWindowRect(h, out var r))
+                    DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out cloaked, sizeof(int));
+                    if (cloaked == 0 && GetWindowRect(hWnd, out var r) &&
+                        r.Right > r.Left && r.Bottom > r.Top &&
+                        r.Left < right && r.Right > left &&
+                        r.Top < bottom && r.Bottom > top)
                     {
-                        if (r.Right > r.Left && r.Bottom > r.Top &&
-                            r.Left < right && r.Right > left &&
-                            r.Top < bottom && r.Bottom > top)
+                        clsBuf.Clear();
+                        GetClassName(hWnd, clsBuf, clsBuf.Capacity);
+                        string cls = clsBuf.ToString();
+                        if (cls != "Progman" && cls != "WorkerW" && cls != "Shell_TrayWnd" && cls != "Shell_SecondaryTrayWnd")
                         {
-                            clsBuf.Clear();
-                            GetClassName(h, clsBuf, clsBuf.Capacity);
-                            string cls = clsBuf.ToString();
-                            // Never treat desktop shell / wallpaper / taskbar host windows as occluding
-                            if (cls != "Progman" && cls != "WorkerW" && cls != "Shell_TrayWnd" && cls != "Shell_SecondaryTrayWnd")
+                            for (int yi = 0; yi < 4; yi++)
+                            {
+                                int py = ys[yi];
+                                if (py < r.Top || py >= r.Bottom) continue;
+                                for (int xi = 0; xi < 4; xi++)
+                                {
+                                    int px = xs[xi];
+                                    if (px >= r.Left && px < r.Right)
+                                        uncoveredMask &= ~(1 << (yi * 4 + xi));
+                                }
+                            }
+                            if (uncoveredMask == 0)
                                 return true;
                         }
                     }
                 }
             }
-            h = GetWindow(h, GW_HWNDNEXT);
+            hWnd = GetWindow(hWnd, GW_HWNDNEXT);
         }
         return false;
     }
